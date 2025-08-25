@@ -25,6 +25,7 @@ model User {
 
   accounts       Account[]
   sessions       Session[]
+  profile        Profile?
 }
 
 model Account {
@@ -63,4 +64,25 @@ model VerificationToken {
   expires    DateTime
 
   @@unique([identifier, token])
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  NON_BINARY
+  OTHER
+}
+
+model Profile {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  name      String?
+  age       Int?
+  gender    Gender?
+  bio       String?
+  photos    String[] @default([])
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }

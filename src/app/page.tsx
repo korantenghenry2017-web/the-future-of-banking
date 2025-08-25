@@ -1,17 +1,20 @@
-import { auth, signIn } from "@/lib/auth";
 import { AuthCard } from "@/components/auth/AuthCard";
+import { prismaClient } from "@/lib/prisma";
+import { SwipeDeck } from "@/components/swipe/SwipeDeck";
+import { getServerAuthSession } from "@/lib/auth";
 
 export default async function Home() {
-	const session = await auth();
+	const session = (await getServerAuthSession()) as { user?: { id?: string | null } } | null;
 
-	async function signInOAuth(provider: "github" | "google") {
-		"use server";
-		await signIn(provider);
-	}
-
-	async function signInEmail(email: string) {
-		"use server";
-		await signIn("email", { email });
+	type ProfileRow = { id: string; name: string | null; age: number | null; bio: string | null; photos: string[] };
+	let candidates: { id: string; name?: string | null; age?: number | null; bio?: string | null; photo?: string | null }[] = [];
+	if (session?.user?.id) {
+		const profiles: ProfileRow[] = await prismaClient.profile.findMany({
+			where: { userId: { not: session.user.id } },
+			orderBy: { createdAt: "desc" },
+			select: { id: true, name: true, age: true, bio: true, photos: true },
+		});
+		candidates = profiles.map((p: ProfileRow) => ({ id: p.id, name: p.name, age: p.age ?? undefined, bio: p.bio, photo: p.photos[0] ?? null }));
 	}
 
 	return (
@@ -23,11 +26,11 @@ export default async function Home() {
 				</p>
 
 				{session?.user ? (
-					<div className="space-y-2">
-						<p className="text-sm">Signed in as {session.user.email ?? session.user.name}</p>
+					<div className="space-y-6">
+						<SwipeDeck cards={candidates} />
 					</div>
 				) : (
-					<AuthCard onSignInOAuth={signInOAuth} onSignInEmail={signInEmail} />
+					<AuthCard />
 				)}
 			</div>
 		</main>

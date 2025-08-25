@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import Link from "next/link";
-import { auth, signIn, signOut } from "@/lib/auth";
+import { getServerAuthSession } from "@/lib/auth";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -19,12 +19,14 @@ export const metadata: Metadata = {
   description: "Find your match",
 };
 
+type SessionShape = { user?: { id?: string | null } } | null;
+
 export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const session = await auth();
+  const session = (await getServerAuthSession()) as SessionShape;
   return (
     <html lang="en">
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
@@ -32,13 +34,12 @@ export default async function RootLayout({
           <Link href="/" className="font-semibold">Dating</Link>
           <div className="flex items-center gap-3">
             {session?.user ? (
-              <form action={async () => { "use server"; await signOut(); }}>
-                <button type="submit" className="px-3 py-1.5 rounded bg-foreground text-background text-sm">Sign out</button>
-              </form>
+              <>
+                <Link href="/profile" className="text-sm hover:underline">Profile</Link>
+                <Link href="/api/auth/signout" className="px-3 py-1.5 rounded bg-foreground text-background text-sm">Sign out</Link>
+              </>
             ) : (
-              <form action={async () => { "use server"; await signIn(); }}>
-                <button type="submit" className="px-3 py-1.5 rounded bg-foreground text-background text-sm">Sign in</button>
-              </form>
+              <Link href="/api/auth/signin" className="px-3 py-1.5 rounded bg-foreground text-background text-sm">Sign in</Link>
             )}
           </div>
         </header>
